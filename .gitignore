@@ -1,0 +1,16 @@
+# Local deployment and secrets
+.env
+.env.*
+!.env.example
+src/config.js
+.vercel/
+node_modules/
+dist/
+*.log
+*.pem
+*.key
+*.p12
+*.sql.dump
+*.dump
+backups/
+.DS_Store
