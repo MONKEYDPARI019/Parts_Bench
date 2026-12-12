@@ -1,0 +1,19 @@
+{
+  "name": "Parts Bench",
+  "short_name": "Parts Bench",
+  "description": "Your component inventory and project parts checker.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121614",
+  "theme_color": "#0f8a7e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

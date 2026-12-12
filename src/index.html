@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parts Bench</title>
+<meta name="theme-color" content="#0f8a7e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg:#f4f5f3; --surface:#fff; --surface-2:#eceeea; --fg:#1b1f1d; --muted:#5c635e;
+    --line:#d8dcd6; --accent:#0f8a7e; --accent-fg:#fff; --ok:#2e7d46; --warn:#b4690e; --crit:#c23b3b;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+    --bg:#121614; --surface:#1a1f1c; --surface-2:#232927; --fg:#e8ebe8; --muted:#9aa39d;
+    --line:#2d3430; --accent:#2bb8a6; --accent-fg:#06201d; --ok:#5bc078; --warn:#d9962f; --crit:#e06b6b; color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#121614; --surface:#1a1f1c; --surface-2:#232927; --fg:#e8ebe8; --muted:#9aa39d;
+    --line:#2d3430; --accent:#2bb8a6; --accent-fg:#06201d; --ok:#5bc078; --warn:#d9962f; --crit:#e06b6b; color-scheme:dark;
+  }
+  *{box-sizing:border-box;} html,body{height:100%;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.45;font-size:14px;}
+  img{max-width:100%;} [hidden]{display:none!important;}
+  h1,h2,h3{margin:0;} button{font-family:inherit;font-size:inherit;cursor:pointer;} input,select,textarea{font-family:inherit;font-size:16px;}
+  .app{display:flex;flex-direction:column;min-height:100%;}
+  header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 0;}
+  .topbar{display:flex;align-items:center;gap:10px;}
+  .brand{display:flex;align-items:baseline;gap:10px;flex:1;min-width:0;}
+  .brand h1{font-size:20px;font-weight:700;letter-spacing:-0.01em;}
+  .brand .tag{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .tabs{display:flex;gap:0;margin-top:10px;overflow-x:auto;}
+  .tab{appearance:none;background:none;border:none;color:var(--muted);padding:8px 2px;margin-right:18px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;}
+  .tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);}
+  .tab .count{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:5px;}
+  main{flex:1;width:100%;max-width:760px;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 48px;}
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;}
+  .toolbar .hint{flex:1;min-width:0;color:var(--muted);font-size:13px;}
+  .search{flex:1;min-width:0;} .search input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);}
+  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 14px;border-radius:9px;font-weight:600;white-space:nowrap;}
+  .btn.sm{padding:7px 11px;font-size:13px;border-radius:8px;} .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);}
+  .btn.ghost{background:none;border-color:transparent;color:var(--accent);padding:8px 6px;} .btn.danger{color:var(--crit);border-color:var(--crit);background:none;}
+  .group-head{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .group-head::after{content:"";flex:1;height:1px;background:var(--line);}
+  .list{display:flex;flex-direction:column;gap:8px;}
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:12px 14px;color:var(--fg);}
+  button.row{cursor:pointer;} .row.done{opacity:.55;} .row .main{flex:1;min-width:0;} .row .name{font-weight:600;}
+  .row .sub{font-size:12.5px;color:var(--muted);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .qty{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;font-size:16px;text-align:right;} .qty .u{font-size:11px;color:var(--muted);font-weight:400;display:block;}
+  .acts{display:flex;gap:6px;flex-shrink:0;}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);} .chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent);} .chip.crit{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 45%,transparent);}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+  .proj .main{display:flex;flex-direction:column;gap:6px;} .proj .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .empty,.notice{text-align:center;color:var(--muted);padding:44px 16px;border:1px dashed var(--line);border-radius:14px;margin-top:8px;}
+  .empty h3{color:var(--fg);font-size:16px;margin-bottom:6px;} .empty p{margin:0 auto;max-width:42ch;font-size:13.5px;}
+  .buildcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .buildcard img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--surface-2);}
+  .buildcard .bc-body{padding:12px 14px;} .buildcard .bc-title{font-weight:600;} .buildcard .bc-sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;}
+  @media(min-width:560px){.scrim{align-items:center;}}
+  .panel{background:var(--surface);width:100%;max-width:520px;border-radius:16px 16px 0 0;border:1px solid var(--line);max-height:92vh;overflow-y:auto;
+    padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-top:18px;padding-bottom:max(18px,env(safe-area-inset-bottom,0px));}
+  @media(min-width:560px){.panel{border-radius:16px;}}
+  .panel h2{font-size:17px;margin-bottom:14px;}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;} .field label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+  .field input,.field select,.field textarea{padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);width:100%;}
+  .panel-actions{display:flex;gap:8px;margin-top:8px;align-items:center;} .panel-actions .spacer{flex:1;}
+  .bom{display:flex;flex-direction:column;gap:7px;margin:6px 0 14px;}
+  .bom-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);}
+  .bom-row .bname{flex:1;min-width:0;font-weight:500;} .bom-row .need{font-family:var(--mono);font-size:12px;color:var(--muted);} .bom-row .x{border:none;background:none;color:var(--muted);font-size:18px;padding:2px 4px;}
+  .add-part{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;} .add-part .field{margin-bottom:0;} .add-part .grow{flex:1;min-width:140px;} .add-part .need-in{width:76px;}
+  .srline{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px;}
+  /* auth */
+  .auth{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .authcard{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;}
+  .authcard h1{font-size:22px;letter-spacing:-0.01em;} .authcard .lede{color:var(--muted);font-size:13px;margin:6px 0 18px;}
+  .msg{font-size:13px;padding:9px 11px;border-radius:9px;margin-bottom:10px;} .msg.err{color:var(--crit);border:1px solid color-mix(in srgb,var(--crit) 40%,transparent);} .msg.ok{color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);}
+  .center{text-align:center;padding:60px 16px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div id="root"><div class="center">Loading…</div></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script>
+const cfg = window.PARTS_BENCH_CONFIG || {};
+const SUPABASE_URL = cfg.url;
+const SUPABASE_KEY = cfg.publishableKey;
+if (!SUPABASE_URL || !SUPABASE_KEY || !SUPABASE_KEY.startsWith("sb_publishable_")) {
+  document.getElementById("root").textContent = "Setup required: copy config.example.js to config.js and configure your own Supabase project URL and publishable key.";
+  throw new Error("Parts Bench configuration missing or invalid");
+}
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const CATS = ["Boards & MCUs","Modules & Sensors","Displays","Power","Passives","Actuators","Mechanical","Misc"];
+
+let uid=null, tab="components", search="";
+let components=[], projects=[], buylist=[], builds=[], movements=[], signedUrls={};
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const qtyNum = q => { const n=parseInt(String(q).replace(/[, ]/g,''),10); return isNaN(n)?null:n; };
+
+/* ---------------- auth ---------------- */
+function renderAuth(mode, msg){
+  mode = mode||"in";
+  $("#root").innerHTML = `<div class="auth"><div class="authcard">
+    <h1>Parts Bench</h1>
+    <div class="lede">Your component inventory and project parts checker.</div>
+    ${msg?`<div class="msg ${msg.t}">${esc(msg.m)}</div>`:""}
+    <div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email"></div>
+    <div class="field"><label for="au-pass">Password</label><input id="au-pass" type="password" autocomplete="${mode==="up"?"new-password":"current-password"}"></div>
+    <div class="panel-actions"><button class="btn primary" style="flex:1" id="au-go">${mode==="up"?"Create account":"Sign in"}</button></div>
+    <div style="margin-top:12px;text-align:center;font-size:13px;color:var(--muted)">
+      ${mode==="up"?`Have an account? <button class="btn ghost" onclick="renderAuth('in')">Sign in</button>`
+        :`New here? <button class="btn ghost" onclick="renderAuth('up')">Create account</button>`}
+    </div>
+  </div></div>`;
+  $("#au-go").onclick = ()=>doAuth(mode);
+  $("#au-pass").onkeydown = e=>{ if(e.key==="Enter") doAuth(mode); };
+}
+async function doAuth(mode){
+  const email=$("#au-email").value.trim(), password=$("#au-pass").value;
+  if(!email||!password){ return renderAuth(mode,{t:"err",m:"Enter email and password."}); }
+  $("#au-go").textContent="…";
+  if(mode==="up"){
+    const {data,error}=await sb.auth.signUp({email,password});
+    if(error) return renderAuth("up",{t:"err",m:error.message});
+    if(!data.session) return renderAuth("in",{t:"ok",m:"Account created. Check your email to confirm, then sign in."});
+  } else {
+    const {error}=await sb.auth.signInWithPassword({email,password});
+    if(error) return renderAuth("in",{t:"err",m:error.message});
+  }
+}
+
+/* ---------------- data ---------------- */
+async function loadAll(){
+  const [c,p,bl,bd,mv] = await Promise.all([
+    sb.from("components").select("*"),
+    sb.from("projects").select("*"),
+    sb.from("buylist").select("*"),
+    sb.from("builds").select("*").order("created_at",{ascending:false}),
+    sb.from("movements").select("*").order("created_at",{ascending:false}).limit(150)
+  ]);
+  components=c.data||[]; projects=p.data||[]; buylist=bl.data||[]; builds=bd.data||[]; movements=mv.data||[];
+  components.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  render();
+  // resolve signed photo URLs lazily
+  for(const b of builds){ if(b.photo_path && !signedUrls[b.photo_path]){
+    const {data}=await sb.storage.from("build-photos").createSignedUrl(b.photo_path,3600);
+    if(data?.signedUrl){ signedUrls[b.photo_path]=data.signedUrl; if(tab==="builds") render(); }
+  }}
+}
+
+/* ---------------- readiness ---------------- */
+function partStatus(part){
+  const comp=components.find(c=>c.id===part.componentId);
+  if(!comp) return {state:"missing",have:"—"};
+  const hn=qtyNum(comp.qty), need=Number(part.need)||0;
+  if(hn===null) return {state:"ok",have:comp.qty};
+  if(hn<=0) return {state:"missing",have:comp.qty};
+  if(hn<need) return {state:"short",have:comp.qty};
+  return {state:"ok",have:comp.qty};
+}
+function projReadiness(p){
+  const parts=p.parts||[]; if(!parts.length) return {label:"No parts listed",cls:""};
+  let miss=0,short=0; for(const pt of parts){const s=partStatus(pt).state; if(s==="missing")miss++; else if(s==="short")short++;}
+  if(miss) return {label:`Missing ${miss}`,cls:"crit"};
+  if(short) return {label:`Short ${short}`,cls:"warn"};
+  return {label:"Ready to build",cls:"ok"};
+}
+
+/* ---------------- render ---------------- */
+function setTab(t){ tab=t; search=""; render(); }
+function render(){
+  const pend=buylist.filter(b=>b.status==="pending").length;
+  $("#root").innerHTML = `<div class="app">
+    <header>
+      <div class="topbar"><div class="brand"><h1>Parts Bench</h1><span class="tag">live</span></div>
+        <button class="btn sm ghost" onclick="signOut()">Sign out</button></div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="${tab==='components'}" onclick="setTab('components')">Components<span class="count">${components.length}</span></button>
+        <button class="tab" role="tab" aria-selected="${tab==='projects'}" onclick="setTab('projects')">Projects<span class="count">${projects.length}</span></button>
+        <button class="tab" role="tab" aria-selected="${tab==='buylist'}" onclick="setTab('buylist')">Buy list<span class="count">${pend||""}</span></button>
+        <button class="tab" role="tab" aria-selected="${tab==='builds'}" onclick="setTab('builds')">Builds<span class="count">${builds.length}</span></button>
+        <button class="tab" role="tab" aria-selected="${tab==='activity'}" onclick="setTab('activity')">Activity</button>
+      </div>
+    </header>
+    <main id="view"></main>
+  </div><div id="overlay"></div>`;
+  const v=$("#view");
+  if(tab==="components") renderComponents(v);
+  else if(tab==="projects") renderProjects(v);
+  else if(tab==="buylist") renderBuylist(v);
+  else if(tab==="builds") renderBuilds(v);
+  else renderActivity(v);
+}
+
+function renderComponents(v){
+  const q=search.trim().toLowerCase();
+  const items=components.filter(c=>!q||(c.name||"").toLowerCase().includes(q)||(c.location||"").toLowerCase().includes(q)||(c.category||"").toLowerCase().includes(q));
+  let html=`<div class="toolbar"><div class="search"><input id="searchbox" placeholder="Search parts, boxes…" value="${esc(search)}" oninput="search=this.value;renderComponents(document.querySelector('#view'))"></div>
+    <button class="btn primary" onclick="openComp()">+ Add</button></div>`;
+  const low=lowComps();
+  html+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 14px;align-items:center">
+    <button class="btn sm" onclick="openImport()">Import list</button>
+    <button class="btn sm" onclick="exportCSV()">Export</button>
+    ${low.length?`<button class="btn sm" style="color:var(--warn);border-color:var(--warn)" onclick="addLowToBuy()">⚠ ${low.length} low → buy list</button>`:""}</div>`;
+  if(!components.length){ v.innerHTML=html+`<div class="empty"><h3>Your bench is empty</h3><p>Add parts, or tap <b>Import list</b> to paste a list from any AI. Then Projects can tell you what you're missing.</p></div>`; focusSearch(); return; }
+  const byCat={}; for(const c of items){const k=CATS.includes(c.category)?c.category:"Misc";(byCat[k]||=[]).push(c);}
+  for(const cat of CATS){ const arr=byCat[cat]; if(!arr||!arr.length) continue;
+    html+=`<div class="group-head">${esc(cat)}</div><div class="list">`;
+    for(const c of arr){ const hn=qtyNum(c.qty);
+      const chip=hn===0?'<span class="chip crit"><span class="dot"></span>out</span>':(isLow(c)?'<span class="chip warn"><span class="dot"></span>low</span>':(c.location?`<span class="chip">${esc(c.location)}</span>`:""));
+      html+=`<button class="row" onclick="openComp('${c.id}')"><div class="main"><div class="name">${esc(c.name)}</div>
+        <div class="sub">${chip}${c.notes?esc(c.notes):""}</div></div><div class="qty">${esc(c.qty??"—")}<span class="u">qty</span></div></button>`;}
+    html+=`</div>`; }
+  if(!items.length) html+=`<div class="empty"><p>No parts match “${esc(search)}”.</p></div>`;
+  v.innerHTML=html; focusSearch();
+}
+function focusSearch(){ const s=$("#searchbox"); if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);} }
+
+function renderProjects(v){
+  let html=`<div class="toolbar"><div class="hint">Projects check their parts against your bench.</div><button class="btn primary" onclick="openProj()">+ Project</button></div>`;
+  if(!projects.length){ v.innerHTML=html+`<div class="empty"><h3>No projects yet</h3><p>Add a build, list the parts it needs, and see whether you can start — or what to buy first.</p></div>`; return; }
+  html+=`<div class="list">`;
+  for(const p of [...projects].sort((a,b)=>(a.name||"").localeCompare(b.name||""))){
+    const r=projReadiness(p), n=(p.parts||[]).length;
+    html+=`<button class="row proj" onclick="openProj('${p.id}')"><div class="main"><div class="name">${esc(p.name)}</div>
+      <div class="bar"><span class="chip ${r.cls}">${r.cls?'<span class="dot"></span>':''}${esc(r.label)}</span>${p.status?`<span class="chip">${esc(p.status)}</span>`:""}<span class="srline">${n} part${n===1?"":"s"}</span></div></div></button>`;
+  }
+  v.innerHTML=html+`</div>`;
+}
+
+function renderBuylist(v){
+  const finished=buylist.filter(b=>b.status!=="pending");
+  let html=`<div class="toolbar"><div class="hint">Mark <b>Bought</b> and it lands in your bench.</div><button class="btn primary" onclick="openBuy()">+ Add</button></div>`;
+  if(!buylist.length){ v.innerHTML=html+`<div class="empty"><h3>Nothing to buy</h3><p>Add parts you plan to purchase. Tap Bought and the quantity is added to your inventory.</p></div>`; return; }
+  const pend=buylist.filter(b=>b.status==="pending").sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  html+=`<div class="list">`;
+  for(const b of pend){ html+=`<div class="row"><div class="main" style="cursor:pointer" onclick="openBuy('${b.id}')"><div class="name">${esc(b.name)}</div>
+    <div class="sub"><span class="chip">buy ${esc(b.qty||1)}</span>${b.for_project?`<span class="chip">${esc(b.for_project)}</span>`:""}${b.category?`<span class="chip">${esc(b.category)}</span>`:""}</div></div>
+    <div class="acts"><button class="btn sm primary" onclick="markBought('${b.id}')">Bought</button><button class="btn sm" onclick="setBuyStatus('${b.id}','skipped')">Skip</button></div></div>`; }
+  html+=`</div>`;
+  if(finished.length){ html+=`<div class="group-head">Finished</div><div class="list">`;
+    for(const b of finished.sort((a,b)=>(a.name||"").localeCompare(b.name||""))){
+      const tag=b.status==="bought"?'<span class="chip ok"><span class="dot"></span>added to bench</span>':'<span class="chip">skipped</span>';
+      html+=`<div class="row done"><div class="main"><div class="name">${esc(b.name)}</div><div class="sub">${tag}</div></div>
+        <div class="acts"><button class="btn sm ghost" onclick="setBuyStatus('${b.id}','pending')">Undo</button></div></div>`; }
+    html+=`</div><div style="margin-top:12px;text-align:center"><button class="btn sm ghost" onclick="clearFinished()">Clear finished</button></div>`; }
+  v.innerHTML=html;
+}
+
+function renderBuilds(v){
+  let html=`<div class="toolbar"><div class="hint">Finished builds — your showcase.</div><button class="btn primary" onclick="openBuild()">+ Build</button></div>`;
+  if(!builds.length){ v.innerHTML=html+`<div class="empty"><h3>No builds yet</h3><p>Add a finished project — title, the parts you used, and a photo of it.</p></div>`; return; }
+  html+=`<div class="grid">`;
+  for(const b of builds){
+    const img=b.photo_path&&signedUrls[b.photo_path]?`<img src="${signedUrls[b.photo_path]}" alt="${esc(b.title)}" onerror="this.style.display='none'">`:(b.photo_path?`<div style="aspect-ratio:4/3;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px">loading…</div>`:"");
+    html+=`<button class="buildcard" style="text-align:left;border:1px solid var(--line);cursor:pointer" onclick="openBuildView('${b.id}')">${img}
+      <div class="bc-body"><div class="bc-title">${esc(b.title)}</div>${b.parts_used?`<div class="bc-sub">${esc(b.parts_used)}</div>`:""}${b.notes?`<div class="bc-sub">${esc(b.notes)}</div>`:""}</div></button>`;
+  }
+  v.innerHTML=html+`</div>`;
+}
+
+/* ---------------- overlays ---------------- */
+function closeOverlay(){ $("#overlay").innerHTML=""; }
+function panel(inner){ $("#overlay").innerHTML=`<div class="scrim" onclick="if(event.target===this)closeOverlay()"><div class="panel" role="dialog" aria-modal="true">${inner}</div></div>`; }
+let delArm=false;
+
+function openComp(id){
+  delArm=false; const c=id?components.find(x=>x.id===id):null;
+  const opts=CATS.map(cat=>`<option ${c&&c.category===cat?"selected":""}>${cat}</option>`).join("");
+  const projOpts=`<option value="">(no project)</option>`+[...projects].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(p=>`<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  const quick=c?`<div class="field"><label>Quick stock change</label>
+      <div class="add-part"><input class="need-in" id="qc-amt" type="number" min="1" placeholder="qty"><select class="grow" id="qc-proj">${projOpts}</select></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="quickChange('${c.id}',-1)">− Use</button><button class="btn" onclick="quickChange('${c.id}',1)">+ Restock</button></div>
+      <div id="qc-msg" class="srline"></div></div>`:"";
+  panel(`<h2>${c?"Edit part":"Add part"}</h2>
+    <div class="field"><label for="f-name">Name</label><input id="f-name" value="${esc(c?.name||"")}" placeholder="e.g. ESP32-C3 mini"></div>
+    <div class="field"><label for="f-cat">Category</label><select id="f-cat">${opts}</select></div>
+    <div class="field"><label for="f-qty">Quantity</label><input id="f-qty" value="${esc(c?.qty??"")}" placeholder="e.g. 3, or 'many'"></div>
+    <div class="field"><label for="f-min">Low-stock alert at (0 = off)</label><input id="f-min" type="number" min="0" value="${esc(c?.min_qty??0)}"></div>
+    <div class="field"><label for="f-loc">Location (box / drawer)</label><input id="f-loc" value="${esc(c?.location||"")}" placeholder="e.g. Blue box, drawer 2"></div>
+    <div class="field"><label for="f-notes">Notes</label><input id="f-notes" value="${esc(c?.notes||"")}" placeholder="optional"></div>
+    ${quick}
+    <div class="panel-actions">${c?`<button class="btn danger" id="delbtn" onclick="armDelComp('${c.id}')">Delete</button>`:""}<div class="spacer"></div>
+      <button class="btn ghost" onclick="closeOverlay()">Cancel</button><button class="btn primary" onclick="saveComp('${id||""}')">Save</button></div>`);
+  setTimeout(()=>$("#f-name")?.focus(),30);
+}
+async function saveComp(id){
+  const data={name:$("#f-name").value.trim(),category:$("#f-cat").value,qty:$("#f-qty").value.trim(),min_qty:parseInt($("#f-min").value,10)||0,location:$("#f-loc").value.trim(),notes:$("#f-notes").value.trim()};
+  if(!data.name){ $("#f-name").focus(); return; }
+  closeOverlay();
+  if(id) await sb.from("components").update(data).eq("id",id); else await sb.from("components").insert(data);
+  loadAll();
+}
+function armDelComp(id){ const b=$("#delbtn"); if(!delArm){delArm=true;b.textContent="Tap again to delete";return;} closeOverlay(); sb.from("components").delete().eq("id",id).then(loadAll); }
+
+let projDelArm=false;
+function openProj(id){
+  projDelArm=false; const p=id?projects.find(x=>x.id===id):null; const parts=p?.parts||[];
+  const bom=parts.map((pt,i)=>{ const st=partStatus(pt); const comp=components.find(c=>c.id===pt.componentId); const nm=comp?comp.name:"(deleted part)";
+    const cls=st.state==="ok"?"ok":(st.state==="short"?"warn":"crit"); const t=st.state==="ok"?"have "+st.have:(st.state==="short"?"have "+st.have:"missing");
+    return `<div class="bom-row"><span class="bname">${esc(nm)}</span><span class="need">need ${esc(pt.need??"?")}</span><span class="chip ${cls}"><span class="dot"></span>${esc(t)}</span><button class="x" onclick="removePart('${p.id}',${i})">×</button></div>`;}).join("");
+  const compOpts=[...components].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  const needsBuy=p?(p.parts||[]).some(pt=>{const s=partStatus(pt).state;return s==="missing"||s==="short";}):false;
+  panel(`<h2>${p?"Project":"New project"}</h2>
+    <div class="field"><label for="p-name">Name</label><input id="p-name" value="${esc(p?.name||"")}" placeholder="e.g. Home NAS"></div>
+    <div class="field"><label for="p-status">Status</label><input id="p-status" value="${esc(p?.status||"")}" placeholder="e.g. planning, in progress"></div>
+    ${p?`<div class="field"><label>Bill of materials</label>${bom||'<div class="srline">No parts yet.</div>'}</div>
+      ${needsBuy?`<div style="margin-bottom:14px"><button class="btn sm" onclick="addMissingToBuy('${p.id}')">+ Add missing to buy list</button></div>`:""}
+      <div class="field"><label>Add a part from your bench</label><div class="add-part"><div class="field grow"><select id="ap-comp">${compOpts||'<option value="">(no components yet)</option>'}</select></div>
+        <div class="field"><input class="need-in" id="ap-need" type="number" min="1" value="1"></div><button class="btn" onclick="addPart('${p.id}')">Add</button></div></div>`
+      :'<div class="srline">Save the project first, then add parts.</div>'}
+    <div class="panel-actions">${p?`<button class="btn danger" id="pdelbtn" onclick="armDelProj('${p.id}')">Delete</button>`:""}<div class="spacer"></div>
+      <button class="btn ghost" onclick="closeOverlay()">Close</button><button class="btn primary" onclick="saveProj('${id||""}')">Save</button></div>`);
+  setTimeout(()=>$("#p-name")?.focus(),30);
+}
+async function saveProj(id){
+  const name=$("#p-name").value.trim(), status=$("#p-status").value.trim();
+  if(!name){ $("#p-name").focus(); return; }
+  if(id){ await sb.from("projects").update({name,status}).eq("id",id); closeOverlay(); }
+  else { await sb.from("projects").insert({name,status,parts:[]}); closeOverlay(); }
+  loadAll();
+}
+async function addPart(pid){
+  const cid=$("#ap-comp").value, need=Number($("#ap-need").value)||1; if(!cid) return;
+  const p=projects.find(x=>x.id===pid); if(!p) return;
+  const parts=[...(p.parts||[])]; const ex=parts.find(x=>x.componentId===cid); if(ex) ex.need=need; else parts.push({componentId:cid,need});
+  await sb.from("projects").update({parts}).eq("id",pid); await loadAll(); openProj(pid);
+}
+async function removePart(pid,idx){ const p=projects.find(x=>x.id===pid); if(!p) return; const parts=[...(p.parts||[])]; parts.splice(idx,1);
+  await sb.from("projects").update({parts}).eq("id",pid); await loadAll(); openProj(pid); }
+function armDelProj(id){ const b=$("#pdelbtn"); if(!projDelArm){projDelArm=true;b.textContent="Tap again to delete";return;} closeOverlay(); sb.from("projects").delete().eq("id",id).then(loadAll); }
+
+function openBuy(id){
+  const b=id?buylist.find(x=>x.id===id):null;
+  const opts=CATS.map(cat=>`<option ${b?(b.category===cat?"selected":""):(cat==="Misc"?"selected":"")}>${cat}</option>`).join("");
+  const projOpts=`<option value="">— none —</option>`+[...projects].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(p=>`<option ${b&&b.for_project===p.name?"selected":""}>${esc(p.name)}</option>`).join("");
+  panel(`<h2>${b?"Edit item":"Add to buy list"}</h2>
+    <div class="field"><label for="b-name">Part name</label><input id="b-name" value="${esc(b?.name||"")}" placeholder="e.g. USB-to-SATA adapter"></div>
+    <div class="field"><label for="b-qty">Quantity to buy</label><input id="b-qty" type="number" min="1" value="${esc(b?.qty||1)}"></div>
+    <div class="field"><label for="b-cat">Category (when it enters your bench)</label><select id="b-cat">${opts}</select></div>
+    <div class="field"><label for="b-proj">For project (optional)</label><select id="b-proj">${projOpts}</select></div>
+    <div class="panel-actions">${b?`<button class="btn danger" onclick="deleteBuy('${b.id}')">Delete</button>`:""}<div class="spacer"></div>
+      <button class="btn ghost" onclick="closeOverlay()">Cancel</button><button class="btn primary" onclick="saveBuy('${id||""}')">Save</button></div>`);
+  setTimeout(()=>$("#b-name")?.focus(),30);
+}
+async function saveBuy(id){
+  const data={name:$("#b-name").value.trim(),qty:Number($("#b-qty").value)||1,category:$("#b-cat").value,for_project:$("#b-proj").value,
+    status:id?(buylist.find(x=>x.id===id)?.status||"pending"):"pending"};
+  if(!data.name){ $("#b-name").focus(); return; } closeOverlay();
+  if(id) await sb.from("buylist").update(data).eq("id",id); else await sb.from("buylist").insert(data); loadAll();
+}
+async function deleteBuy(id){ closeOverlay(); await sb.from("buylist").delete().eq("id",id); loadAll(); }
+async function setBuyStatus(id,status){ await sb.from("buylist").update({status}).eq("id",id); loadAll(); }
+async function markBought(id){
+  const item=buylist.find(x=>x.id===id); if(!item) return; const buyN=Number(item.qty)||1;
+  const match=components.find(c=>(c.name||"").trim().toLowerCase()===(item.name||"").trim().toLowerCase());
+  if(match){ const hn=qtyNum(match.qty); const nq=hn===null?(match.qty||String(buyN)):String(hn+buyN); await sb.from("components").update({qty:nq}).eq("id",match.id); await logMovement(match,buyN,"restock",""); }
+  else { const {data}=await sb.from("components").insert({name:item.name,category:CATS.includes(item.category)?item.category:"Misc",qty:String(buyN),location:"",notes:item.for_project?("for "+item.for_project):""}).select().single(); if(data) await logMovement(data,buyN,"restock",""); }
+  await sb.from("buylist").update({status:"bought"}).eq("id",id); loadAll();
+}
+async function addMissingToBuy(pid){
+  const p=projects.find(x=>x.id===pid); if(!p) return;
+  const pend=new Set(buylist.filter(b=>b.status==="pending").map(b=>(b.name||"").toLowerCase()));
+  const rows=[];
+  for(const pt of (p.parts||[])){ const st=partStatus(pt); if(st.state!=="missing"&&st.state!=="short") continue;
+    const comp=components.find(c=>c.id===pt.componentId); const nm=comp?comp.name:null; if(!nm||pend.has(nm.toLowerCase())) continue;
+    const have=qtyNum(st.have), need=Number(pt.need)||1; const buyN=(st.state==="short"&&have!=null)?Math.max(1,need-have):need;
+    rows.push({name:nm,qty:buyN,category:comp?.category||"Misc",for_project:p.name,status:"pending"}); }
+  if(rows.length) await sb.from("buylist").insert(rows); closeOverlay(); await loadAll(); setTab("buylist");
+}
+async function clearFinished(){ const done=buylist.filter(b=>b.status!=="pending").map(b=>b.id); if(done.length) await sb.from("buylist").delete().in("id",done); loadAll(); }
+
+async function getSigned(path){ if(!path) return null; if(signedUrls[path]) return signedUrls[path]; const {data}=await sb.storage.from("build-photos").createSignedUrl(path,3600); if(data?.signedUrl) signedUrls[path]=data.signedUrl; return data?.signedUrl||null; }
+async function ensureHeic(){
+  if(window.heic2any) return true;
+  const urls=["https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js","https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js"];
+  for(const u of urls){
+    try{ await new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=u; s.onload=res; s.onerror=()=>rej(new Error("load")); document.head.appendChild(s); }); }catch(e){}
+    if(window.heic2any) return true;
+  }
+  return !!window.heic2any;
+}
+async function downscale(blob){
+  const url=URL.createObjectURL(blob);
+  try{
+    const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("decode")); i.src=url; });
+    const max=1600, scale=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement("canvas"); c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    const out=await new Promise(res=>c.toBlob(res,"image/jpeg",0.85));
+    return { blob: out||blob, ext:"jpg" };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function prepareImage(file){
+  // Decode-first: covers JPEG/PNG/WebP and HEIC-named files the device already made readable (common on Samsung/Android).
+  try{ return await downscale(file); }catch(e){}
+  // Only a genuinely non-decodable file (true iPhone HEIC) reaches the converter.
+  if(!(await ensureHeic())) return { error:"Couldn't load the photo converter — check your connection, or upload a JPG." };
+  try{
+    const out=await heic2any({blob:file,toType:"image/jpeg",quality:0.85});
+    const jpeg=Array.isArray(out)?out[0]:out;
+    try{ return await downscale(jpeg); }catch(e2){ return { blob:jpeg, ext:"jpg" }; }
+  }catch(e){
+    return { error:"Couldn't process this photo ("+((e&&e.message)||e||"unknown")+"). Try a JPG." };
+  }
+}
+async function openBuildView(id){
+  const b=builds.find(x=>x.id===id); if(!b) return;
+  const url=await getSigned(b.photo_path);
+  const imgHtml=url
+    ? `<img src="${url}" alt="${esc(b.title)}" style="width:100%;border-radius:10px;margin-bottom:12px" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'srline',textContent:\"Photo can't be shown — re-upload it to fix the format.\"}))">`
+    : (b.photo_path?`<div class="srline" style="margin-bottom:12px">Photo can't be shown — re-upload it to fix the format.</div>`:"");
+  panel(`<h2>${esc(b.title)}</h2>${imgHtml}
+    ${b.parts_used?`<div class="field"><label>Components used</label><div>${esc(b.parts_used)}</div></div>`:""}
+    ${b.notes?`<div class="field"><label>Notes</label><div>${esc(b.notes)}</div></div>`:""}
+    <div class="panel-actions"><button class="btn" onclick="openBuild('${b.id}')">Edit</button><div class="spacer"></div><button class="btn primary" onclick="closeOverlay()">Done</button></div>`);
+}
+let buildDelArm=false;
+function openBuild(id){
+  buildDelArm=false; const b=id?builds.find(x=>x.id===id):null;
+  panel(`<h2>${b?"Build":"New build"}</h2>
+    <div class="field"><label for="bd-title">Title</label><input id="bd-title" value="${esc(b?.title||"")}" placeholder="e.g. RC car"></div>
+    <div class="field"><label for="bd-parts">Components used</label><input id="bd-parts" value="${esc(b?.parts_used||"")}" placeholder="e.g. ESP32, 2 DC motors, L298N"></div>
+    <div class="field"><label for="bd-notes">Notes</label><textarea id="bd-notes" rows="2" placeholder="optional">${esc(b?.notes||"")}</textarea></div>
+    <div class="field"><label for="bd-photo">Photo</label><input id="bd-photo" type="file" accept="image/*"></div>
+    <div id="bd-msg" class="srline"></div>
+    <div class="panel-actions">${b?`<button class="btn danger" id="bddel" onclick="armDelBuild('${b.id}')">Delete</button>`:""}<div class="spacer"></div>
+      <button class="btn ghost" onclick="closeOverlay()">Cancel</button><button class="btn primary" id="bd-save" onclick="saveBuild('${id||""}')">Save</button></div>`);
+  setTimeout(()=>$("#bd-title")?.focus(),30);
+}
+function saveBuildReset(){ const b=$("#bd-save"); if(b){ b.textContent="Save"; b.disabled=false; } }
+async function saveBuild(id){
+  const title=$("#bd-title").value.trim(); if(!title){ $("#bd-title").focus(); return; }
+  const parts_used=$("#bd-parts").value.trim(), notes=$("#bd-notes").value.trim();
+  const file=$("#bd-photo").files[0];
+  $("#bd-save").textContent="Saving…"; $("#bd-save").disabled=true;
+  // process the photo BEFORE writing anything, so a conversion failure never leaves an orphan build
+  let prep=null;
+  if(file){
+    $("#bd-msg").textContent="Processing photo…";
+    prep=await prepareImage(file);
+    if(prep.error){ $("#bd-msg").textContent=prep.error; saveBuildReset(); return; }
+    $("#bd-msg").textContent="Uploading…";
+  }
+  let rec;
+  if(id){ await sb.from("builds").update({title,parts_used,notes}).eq("id",id); rec={id}; }
+  else { const {data}=await sb.from("builds").insert({title,parts_used,notes}).select().single(); rec=data; }
+  if(prep && rec?.id){
+    const path=`${uid}/${rec.id}-${Date.now()}.${prep.ext}`;
+    const {error}=await sb.storage.from("build-photos").upload(path,prep.blob,{upsert:true,contentType:"image/jpeg"});
+    if(!error){ await sb.from("builds").update({photo_path:path}).eq("id",rec.id); }
+    else { $("#bd-msg").textContent="Upload failed: "+error.message; saveBuildReset(); return; }
+  }
+  closeOverlay(); loadAll();
+}
+function armDelBuild(id){ const b=$("#bddel"); if(!buildDelArm){buildDelArm=true;b.textContent="Tap again to delete";return;} closeOverlay(); sb.from("builds").delete().eq("id",id).then(loadAll); }
+
+/* ---------------- CSV export ---------------- */
+function exportCSV(){
+  const head=["Name","Category","Quantity","Location","Notes"];
+  const rows=components.map(c=>[c.name,c.category,c.qty,c.location,c.notes].map(x=>`"${String(x==null?"":x).replace(/"/g,'""')}"`).join(","));
+  const csv=[head.join(","),...rows].join("\n");
+  const blob=new Blob([csv],{type:"text/csv"}); const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download="parts-bench-components.csv"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* ---------------- movements / low-stock / import ---------------- */
+async function logMovement(comp, delta, reason, projectName){
+  try{ await sb.from("movements").insert({component_id:comp.id,component_name:comp.name,delta,reason,project_name:projectName||null}); }catch(e){}
+}
+function isLow(c){ const hn=qtyNum(c.qty); return hn!==null && (c.min_qty||0)>0 && hn<=(c.min_qty||0); }
+function lowComps(){ return components.filter(isLow); }
+async function quickChange(id,dir){
+  const comp=components.find(c=>c.id===id); if(!comp) return;
+  const amt=parseInt($("#qc-amt").value,10);
+  if(!amt||isNaN(amt)||amt<1){ $("#qc-msg").textContent="Enter a quantity."; return; }
+  const hn=qtyNum(comp.qty);
+  if(hn===null){ $("#qc-msg").textContent="Set a numeric quantity first (this part says '"+comp.qty+"')."; return; }
+  const delta=dir*amt; let nq=hn+delta; if(nq<0) nq=0;
+  const proj=dir<0?($("#qc-proj")?.value||""):"";
+  await sb.from("components").update({qty:String(nq)}).eq("id",id);
+  await logMovement(comp,delta,dir<0?"use":"restock",proj);
+  closeOverlay(); loadAll();
+}
+async function addLowToBuy(){
+  const low=lowComps();
+  const pend=new Set(buylist.filter(b=>b.status==="pending").map(b=>(b.name||"").toLowerCase()));
+  const rows=[];
+  for(const c of low){ if(pend.has((c.name||"").toLowerCase())) continue;
+    rows.push({name:c.name,qty:Math.max(1,(c.min_qty||1)),category:CATS.includes(c.category)?c.category:"Misc",for_project:"",status:"pending"}); }
+  if(rows.length){ await sb.from("buylist").insert(rows); await loadAll(); setTab("buylist"); }
+}
+function renderActivity(v){
+  if(!movements.length){ v.innerHTML=`<div class="empty"><h3>No activity yet</h3><p>Your Use, Restock and import actions show up here as a running history.</p></div>`; return; }
+  let html=`<div class="toolbar"><div class="hint">Recent stock changes — what went in and out.</div></div><div class="list">`;
+  for(const m of movements){
+    const cls=m.delta>0?"ok":"warn"; const sign=m.delta>0?"+":"";
+    let ds=""; try{ const d=new Date(m.created_at); ds=d.toLocaleDateString()+" "+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }catch(e){}
+    html+=`<div class="row"><div class="main"><div class="name">${esc(m.component_name||"(part)")}</div>
+      <div class="sub"><span class="chip ${cls}"><span class="dot"></span>${sign}${m.delta} ${esc(m.reason||"")}</span>${m.project_name?`<span class="chip">${esc(m.project_name)}</span>`:""}<span class="srline">${esc(ds)}</span></div></div></div>`;
+  }
+  v.innerHTML=html+`</div>`;
+}
+function openImport(){
+  const projOpts=[...projects].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(p=>`<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  panel(`<h2>Import a parts list</h2>
+    <div class="srline" style="margin-bottom:10px">Paste one part per line as <b>name, quantity</b>. Ask any AI: "give me the parts list as name, quantity per line."</div>
+    <div class="field"><label for="im-text">Paste list</label><textarea id="im-text" rows="6" placeholder="ESP32-C3, 2&#10;LED white, 50&#10;DC motor, 4"></textarea></div>
+    <div class="field"><label for="im-dest">Add to</label><select id="im-dest" onchange="document.getElementById('im-projwrap').hidden=(this.value!=='project')">
+      <option value="inventory">My inventory (stock)</option><option value="project">A project's parts list</option></select></div>
+    <div class="field" id="im-projwrap" hidden><label for="im-proj">Project</label><select id="im-proj">${projOpts||'<option value="">(no projects yet)</option>'}</select></div>
+    <div id="im-msg" class="srline"></div>
+    <div class="panel-actions"><div class="spacer"></div><button class="btn ghost" onclick="closeOverlay()">Cancel</button><button class="btn primary" id="im-go" onclick="doImport()">Add</button></div>`);
+  setTimeout(()=>$("#im-text")?.focus(),30);
+}
+function parseList(text){
+  const out=[];
+  for(let line of String(text||"").split(/\n+/)){
+    line=line.trim().replace(/^[-*•\d.)\s]+/,"").trim(); if(!line) continue;
+    let name=line, qty=1, m;
+    if((m=line.match(/^(.*?)[,\t]\s*(\d+)\s*(?:pcs|pieces|units?)?\s*$/i))){ name=m[1].trim(); qty=parseInt(m[2],10)||1; }
+    else if((m=line.match(/^(\d+)\s*[x×]\s*(.+)$/i))){ qty=parseInt(m[1],10)||1; name=m[2].trim(); }
+    else if((m=line.match(/^(.*?)\s+[x×]?\s*(\d+)\s*(?:pcs|pieces|units?)?\s*$/i))){ name=m[1].trim(); qty=parseInt(m[2],10)||1; }
+    name=name.replace(/[:\-–]\s*$/,"").trim();
+    if(name) out.push({name,qty:Math.max(1,qty)});
+  }
+  return out;
+}
+async function doImport(){
+  const items=parseList($("#im-text").value);
+  if(!items.length){ $("#im-msg").textContent="Nothing to import — paste a list first (name, quantity per line)."; return; }
+  const dest=$("#im-dest").value; $("#im-go").textContent="Adding…"; $("#im-go").disabled=true;
+  try{
+    if(dest==="inventory"){
+      for(const it of items){
+        const match=components.find(c=>(c.name||"").trim().toLowerCase()===it.name.toLowerCase());
+        if(match){ const hn=qtyNum(match.qty); const nq=hn===null?(match.qty||String(it.qty)):String(hn+it.qty); await sb.from("components").update({qty:nq}).eq("id",match.id); await logMovement(match,it.qty,"import",""); }
+        else { const {data}=await sb.from("components").insert({name:it.name,category:"Misc",qty:String(it.qty),location:"",notes:""}).select().single(); if(data) await logMovement(data,it.qty,"import",""); }
+      }
+      closeOverlay(); await loadAll(); setTab("components");
+    } else {
+      const proj=projects.find(p=>p.name===$("#im-proj").value);
+      if(!proj){ $("#im-msg").textContent="Pick a project."; $("#im-go").textContent="Add"; $("#im-go").disabled=false; return; }
+      const parts=[...(proj.parts||[])];
+      for(const it of items){
+        let comp=components.find(c=>(c.name||"").trim().toLowerCase()===it.name.toLowerCase());
+        if(!comp){ const {data}=await sb.from("components").insert({name:it.name,category:"Misc",qty:"0",location:"",notes:""}).select().single(); comp=data; }
+        if(comp){ const ex=parts.find(x=>x.componentId===comp.id); if(ex) ex.need=it.qty; else parts.push({componentId:comp.id,need:it.qty}); }
+      }
+      await sb.from("projects").update({parts}).eq("id",proj.id);
+      closeOverlay(); await loadAll(); setTab("projects");
+    }
+  }catch(e){ $("#im-msg").textContent="Import error: "+((e&&e.message)||e); $("#im-go").textContent="Add"; $("#im-go").disabled=false; }
+}
+function signOut(){ sb.auth.signOut(); }
+
+/* ---------------- boot ---------------- */
+sb.auth.onAuthStateChange((_e,session)=>{
+  if(session){ uid=session.user.id; loadAll(); }
+  else { uid=null; renderAuth("in"); }
+});
+(async()=>{ const {data}=await sb.auth.getSession(); if(data.session){ uid=data.session.user.id; loadAll(); } else renderAuth("in"); })();
+window.addEventListener("keydown",e=>{ if(e.key==="Escape") closeOverlay(); });
+if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+</script>
+</body>
+</html>
