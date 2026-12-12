@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "parts-bench-private": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/Parts_Bench/mcp/server.cjs",
+        "--file",
+        "/ABSOLUTE/PATH/private-backup.json"
+      ]
+    }
+  }
+}
