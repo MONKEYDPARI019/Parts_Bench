@@ -1,32 +1,29 @@
 # Parts Bench
 
-Parts Bench is a lightweight, mobile-friendly electronics inventory and project planning PWA for makers, students and hardware developers.
+A lightweight electronics inventory and project planning web app for makers, students and hardware developers.
+
+**Live app:** https://parts-bench-app.vercel.app/
 
 ## Features
 - Track components, quantities, locations and low-stock thresholds.
 - Plan builds, assign required parts and identify shortages.
-- Manage purchase lists, finished builds and stock movement history.
-- Import component lists and use the app from a phone or desktop.
-- Supabase Auth, Postgres and per-user row-level access policies.
+- Manage purchase lists, finished builds and stock movements.
+- Mobile-friendly progressive web app (PWA).
+- Supabase Auth and per-user database access policies.
 
-Live hosted app: https://parts-bench-app.vercel.app/
-
-## Run your own instance
-This repository contains a recovered, sanitized snapshot of the deployed static app. The production service is not connected to this repository yet.
-1. Create your own Supabase project, configure email authentication, and provision the application schema and storage policies (see `docs/database.md`).
-2. Copy `src/config.example.js` to `src/config.js` and enter your project URL and **publishable** key only.
-3. From the repository root run `python -m http.server 8080 --directory src`, then visit http://localhost:8080.
-4. For static hosting, serve the contents of `src/` over HTTPS. Provide your own config.js through your deployment process. Do not commit the configured file.
-
-The original deployment's binary PNG icons were not recoverable in full from the available interface; the repository uses a replacement SVG icon. The recovered snapshot has not yet been tested end to end.
+## Repository status
+The hosted application is live separately on Vercel. This repository is being prepared for source import; the complete application source has not yet been recovered and verified. Do not treat this repository as a runnable release or a backup of the production database.
 
 ## Privacy and security
-Passwords are handled by Supabase Auth, not stored by the app in plaintext. The hosted project's operator has administrative access to account metadata and potentially stored inventory. Row-level policies isolate normal users; they do not prevent privileged administrator access. See SECURITY.md. Never use a secret/service-role key in client code.
+Supabase Auth handles password hashing. The hosted service operator can access account metadata and stored inventory through privileged administrative access. Per-user row-level security is not end-to-end encryption. Never commit production credentials, user data, database exports or secret/service-role keys. See [SECURITY.md](SECURITY.md).
 
 ## Roadmap
-- Public privacy notice, account export/deletion and authenticated two-user isolation tests.
-- Optional privacy-first local/self-hosted mode.
-- Authenticated MCP integration for inventory and projects, with per-user OAuth and scoped tools.
-- BOM export, stock verification, reservation and audit improvements.
+- Complete and review source import; document reproducible self-hosting.
+- Privacy notice, account export/deletion and cross-account isolation tests.
+- Optional local/self-hosted privacy mode.
+- Authenticated MCP integration using per-user OAuth, scoped permissions and explicit confirmation for destructive actions.
+- BOM export, stock reservation and audit improvements.
 
-Contributions and feedback are welcome through GitHub issues. A software license has not yet been selected; public visibility does not grant unrestricted reuse rights.
+Feedback and suggestions are welcome through GitHub issues. Please do not post credentials, private inventory or security vulnerability details in public issues.
+
+A software license has not yet been selected; public visibility does not grant unrestricted reuse rights.
