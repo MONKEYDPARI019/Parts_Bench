@@ -87,30 +87,33 @@
   .authcard h1{font-size:22px;letter-spacing:-0.01em;} .authcard .lede{color:var(--muted);font-size:13px;margin:6px 0 18px;}
   .msg{font-size:13px;padding:9px 11px;border-radius:9px;margin-bottom:10px;} .msg.err{color:var(--crit);border:1px solid color-mix(in srgb,var(--crit) 40%,transparent);} .msg.ok{color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);}
   .center{text-align:center;padding:60px 16px;color:var(--muted);}
+.dash-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 0}.dash-hero h2{font-size:clamp(23px,4vw,32px);letter-spacing:-.035em}.dash-hero p,.dash-panel p{color:var(--muted);font-size:13px;margin:7px 0}.eyebrow{font:11px var(--mono);letter-spacing:.08em;color:var(--accent);margin-bottom:7px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.metric,.dash-panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:15px}.metric strong{display:block;font:600 30px var(--mono);margin:6px 0}.metric-label,.metric-detail{color:var(--muted);font-size:12px}.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.dash-panel h3{font-size:16px}.dash-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.dash-line small{color:var(--muted)}main{max-width:1040px}@media(max-width:580px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid{grid-template-columns:1fr}.dash-hero{flex-wrap:wrap}.metric strong{font-size:25px}}
 </style>
 </head>
 <body>
 <div id="root"><div class="center">Loading…</div></div>
 
 <script src="config.js"></script>
+<script src="metrics.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script>
 const cfg = window.PARTS_BENCH_CONFIG || {};
+const DEMO = cfg.demo === true;
 const SUPABASE_URL = cfg.url;
 const SUPABASE_KEY = cfg.publishableKey;
-if (!SUPABASE_URL || !SUPABASE_KEY || !SUPABASE_KEY.startsWith("sb_publishable_")) {
+if (!DEMO && (!SUPABASE_URL || !SUPABASE_KEY || !SUPABASE_KEY.startsWith("sb_publishable_"))) {
   document.getElementById("root").textContent = "Setup required: copy config.example.js to config.js and configure your own Supabase project URL and publishable key.";
   throw new Error("Parts Bench configuration missing or invalid");
 }
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = DEMO ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const CATS = ["Boards & MCUs","Modules & Sensors","Displays","Power","Passives","Actuators","Mechanical","Misc"];
 
-let uid=null, tab="components", search="";
+let uid=null, tab="dashboard", search="";
 let components=[], projects=[], buylist=[], builds=[], movements=[], signedUrls={};
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const qtyNum = q => { const n=parseInt(String(q).replace(/[, ]/g,''),10); return isNaN(n)?null:n; };
+const qtyNum = strictQty;
 
 /* ---------------- auth ---------------- */
 function renderAuth(mode, msg){
@@ -168,7 +171,7 @@ function partStatus(part){
   const comp=components.find(c=>c.id===part.componentId);
   if(!comp) return {state:"missing",have:"—"};
   const hn=qtyNum(comp.qty), need=Number(part.need)||0;
-  if(hn===null) return {state:"ok",have:comp.qty};
+  if(hn===null) return {state:"short",have:comp.qty};
   if(hn<=0) return {state:"missing",have:comp.qty};
   if(hn<need) return {state:"short",have:comp.qty};
   return {state:"ok",have:comp.qty};
@@ -182,25 +185,28 @@ function projReadiness(p){
 }
 
 /* ---------------- render ---------------- */
-function setTab(t){ tab=t; search=""; render(); }
+function setTab(t){ if(DEMO&&t!=="dashboard")return; tab=t; search=""; render(); }
 function render(){
   const pend=buylist.filter(b=>b.status==="pending").length;
   $("#root").innerHTML = `<div class="app">
     <header>
-      <div class="topbar"><div class="brand"><h1>Parts Bench</h1><span class="tag">live</span></div>
-        <button class="btn sm ghost" onclick="signOut()">Sign out</button></div>
+      <div class="topbar"><div class="brand"><h1>Parts Bench</h1><span class="tag">${DEMO?"preview":"live"}</span></div>
+        <button class="btn sm" onclick="toggleTheme()">Theme</button>${DEMO?"":'<button class="btn sm ghost" onclick="signOut()">Sign out</button>'}</div>
       <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="${tab==='dashboard'}" onclick="setTab('dashboard')">Overview</button>
+        ${DEMO?"":`
         <button class="tab" role="tab" aria-selected="${tab==='components'}" onclick="setTab('components')">Components<span class="count">${components.length}</span></button>
         <button class="tab" role="tab" aria-selected="${tab==='projects'}" onclick="setTab('projects')">Projects<span class="count">${projects.length}</span></button>
         <button class="tab" role="tab" aria-selected="${tab==='buylist'}" onclick="setTab('buylist')">Buy list<span class="count">${pend||""}</span></button>
         <button class="tab" role="tab" aria-selected="${tab==='builds'}" onclick="setTab('builds')">Builds<span class="count">${builds.length}</span></button>
-        <button class="tab" role="tab" aria-selected="${tab==='activity'}" onclick="setTab('activity')">Activity</button>
+        <button class="tab" role="tab" aria-selected="${tab==='activity'}" onclick="setTab('activity')">Activity</button>`}
       </div>
     </header>
     <main id="view"></main>
   </div><div id="overlay"></div>`;
   const v=$("#view");
-  if(tab==="components") renderComponents(v);
+  if(tab==="dashboard") renderDashboard(v);
+  else if(tab==="components") renderComponents(v);
   else if(tab==="projects") renderProjects(v);
   else if(tab==="buylist") renderBuylist(v);
   else if(tab==="builds") renderBuilds(v);
@@ -473,7 +479,7 @@ function armDelBuild(id){ const b=$("#bddel"); if(!buildDelArm){buildDelArm=true
 /* ---------------- CSV export ---------------- */
 function exportCSV(){
   const head=["Name","Category","Quantity","Location","Notes"];
-  const rows=components.map(c=>[c.name,c.category,c.qty,c.location,c.notes].map(x=>`"${String(x==null?"":x).replace(/"/g,'""')}"`).join(","));
+  const rows=components.map(c=>[c.name,c.category,c.qty,c.location,c.notes].map(safeCSVCell).join(","));
   const csv=[head.join(","),...rows].join("\n");
   const blob=new Blob([csv],{type:"text/csv"}); const url=URL.createObjectURL(blob);
   const a=document.createElement("a"); a.href=url; a.download="parts-bench-components.csv"; document.body.appendChild(a); a.click(); a.remove();
@@ -570,14 +576,31 @@ async function doImport(){
 }
 function signOut(){ sb.auth.signOut(); }
 
+function renderDashboard(v){
+ const m=dashboardMetrics(components,projects,buylist);
+ const stat=(label,value,detail="")=>`<div class="metric"><div class="metric-label">${esc(label)}</div><strong>${esc(value)}</strong><div class="metric-detail">${esc(detail)}</div></div>`;
+ v.innerHTML=`<div class="dash-hero"><div><div class="eyebrow">${DEMO?"ISOLATED PREVIEW · SYNTHETIC DATA":"WORKBENCH OVERVIEW"}</div><h2>Your electronics bench</h2><p>${DEMO?"No database connection. Nothing here is your real inventory.":"Inventory, project readiness and purchasing at a glance."}</p></div><button class="btn sm" onclick="exportSnapshot()">Export JSON</button></div>
+ <div class="metrics">${stat("Component entries",m.entries,"Catalog records")}${stat("Known units",m.units,m.unknown+" unknown quantities")}${stat("Low stock",m.low,m.out+" out of stock")}${stat("Projects ready",m.readiness.filter(r=>r.ready).length,"of "+m.readiness.length)}${stat("Pending purchases",m.pending,"Buy list items")}${stat("Possible duplicates",m.duplicates.length,"Exact normalized names")}</div>
+ <div class="dash-grid"><section class="dash-panel"><h3>Project readiness</h3><p>Checks listed quantities; reservations are not implemented yet.</p>${m.readiness.map(r=>`<div class="dash-line"><span>${esc(r.name)}</span><span class="chip ${r.ready?"ok":r.missing?"crit":"warn"}">${r.ready?"Ready":r.missing?r.missing+" short/missing":r.unknown?"Verify stock":"No BOM"}</span></div>`).join("")||"<p>No projects.</p>"}</section>
+ <section class="dash-panel"><h3>Possible duplicates</h3><p>Review before merging; no stock changes are made.</p>${m.duplicates.map(g=>`<div class="dash-line">${esc(g.join(" / "))}</div>`).join("")||"<p>No exact-name duplicates found.</p>"}</section></div>
+ <section class="dash-panel"><h3>Global search</h3><p>Search component names, categories, locations and project names.</p><div class="search"><input id="dash-search" placeholder="Search your bench" aria-label="Global search"></div><div id="dash-results"></div></section>`;
+ $("#dash-search").addEventListener("input",renderDashboardSearch);
+ renderDashboardSearch();
+}
+function renderDashboardSearch(){const q=$("#dash-search").value.trim().toLowerCase();const target=$("#dash-results");if(!q){target.innerHTML='<p class="metric-detail">Enter a search term.</p>';return;}const rows=[...components.filter(c=>[c.name,c.category,c.location,c.notes].some(s=>String(s??"").toLowerCase().includes(q))).map(c=>[c.name,"Component · "+String(c.qty??"unknown")+" in stock"]),...projects.filter(p=>String(p.name??"").toLowerCase().includes(q)).map(p=>[p.name,"Project"])];target.innerHTML=rows.slice(0,50).map(r=>`<div class="dash-line"><span>${esc(r[0])}</span><small>${esc(r[1])}</small></div>`).join("")||"<p>No results.</p>";}
+function exportSnapshot(){const clean=(rows)=>rows.map(({user_id,...rest})=>rest);const data={version:1,exportedAt:new Date().toISOString(),demo:DEMO,components:clean(components),projects:clean(projects),buylist:clean(buylist),builds:clean(builds),movements:clean(movements),limitations:"Metadata snapshot only; photo binaries and full movement history are not included. Restore not implemented."};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="parts-bench-snapshot.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function toggleTheme(){const root=document.documentElement;const dark=root.dataset.theme==="dark"||(!root.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);root.dataset.theme=dark?"light":"dark";try{localStorage.setItem("pb-theme",root.dataset.theme);}catch{}}
 /* ---------------- boot ---------------- */
+try{const theme=localStorage.getItem("pb-theme");if(theme==="dark"||theme==="light")document.documentElement.dataset.theme=theme;}catch{}
+if(DEMO){const sample={"components":[{"id":"demo-1","name":"ESP32 development board","category":"Boards & MCUs","qty":"2","min_qty":1,"location":"Bin A1"},{"id":"demo-2","name":"10 kΩ resistor","category":"Passives","qty":"24","min_qty":10,"location":"Bin B2"},{"id":"demo-3","name":"OLED display","category":"Displays","qty":"0","min_qty":1,"location":"Bin C1"},{"id":"demo-4","name":"USB-C cable","category":"Misc","qty":"unknown","min_qty":1,"location":"Drawer"},{"id":"demo-5","name":"10 kΩ resistor","category":"Passives","qty":"5","min_qty":10,"location":"Bin B3"}],"projects":[{"id":"p1","name":"Sample sensor station","parts":[{"componentId":"demo-1","need":1},{"componentId":"demo-3","need":1}]},{"id":"p2","name":"Sample resistor kit","parts":[{"componentId":"demo-2","need":10}]},{"id":"p3","name":"Sample USB test","parts":[{"componentId":"demo-4","need":1}]}],"buylist":[{"name":"OLED display","status":"pending","qty":1}]};components=sample.components;projects=sample.projects;buylist=sample.buylist;render();}else{
 sb.auth.onAuthStateChange((_e,session)=>{
   if(session){ uid=session.user.id; loadAll(); }
   else { uid=null; renderAuth("in"); }
 });
 (async()=>{ const {data}=await sb.auth.getSession(); if(data.session){ uid=data.session.user.id; loadAll(); } else renderAuth("in"); })();
-window.addEventListener("keydown",e=>{ if(e.key==="Escape") closeOverlay(); });
-if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+}
+window.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("#overlay")) closeOverlay(); });
+if(!DEMO && "serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
 </script>
 </body>
 </html>
