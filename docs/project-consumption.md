@@ -1,0 +1,3 @@
+# Project BOM consumption
+
+Required is total planned quantity; reserved is stock set aside, not deducted; consumed is cumulative historical deduction. Remaining = required − consumed; shortage = max(0, remaining − stock available to this project). Existing version-2 backups default consumed to zero. Linked movement history is immutable; old clients that strip fields cannot save after consumption. New tools accept explicit component IDs, require a UUID idempotency key, and operate in a single row-locked transaction. Historical reconciliation requires exact unlinked negative movement IDs, not a second stock deduction. No automatic duplicate merging. Deployment is development-only. Direct UI consumption and reversal are not implemented.
