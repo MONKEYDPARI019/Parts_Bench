@@ -1,0 +1,3 @@
+# Cloud development preview
+
+Authenticated Supabase workspace, ownership grants and revision checked online saves. Each edit awaits a successful server save; stale revisions fail. Create a separate development account. Do not restore production data until acceptance testing. Session tokens are memory-only; reload requires sign-in. No offline write queue yet. Backend workspace limit includes attachments. Client-side domain validation is not a hardened untrusted-client business-rule boundary; private-test only. Production migration, public signup restrictions and remote OAuth MCP remain unfinished. Hosted preview injects development publishable config at deployment only; no project-specific key in GitHub.
