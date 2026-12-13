@@ -1,0 +1,2 @@
+const assert=require("node:assert/strict"),X=require("../src/excel.js");
+(async()=>{const bytes=X.encode([["Name","Qty"],["R & Ω",3],["=1+1","text"]]);const entries=await X.extract(bytes.buffer);assert.ok(entries["xl/worksheets/sheet1.xml"].includes("R &amp; Ω"));assert.ok(entries["xl/worksheets/sheet1.xml"].includes('t="inlineStr"'));await assert.rejects(X.extract(new Uint8Array(22).buffer));console.log("XLSX archive regression checks passed");})().catch(e=>{console.error(e);process.exitCode=1});
