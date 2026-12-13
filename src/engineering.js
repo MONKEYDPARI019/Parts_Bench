@@ -23,7 +23,7 @@ const BenchEngineering = (function engineering(){
    const value=String(row[val]??"").trim(), footprint=foot<0?"":String(row[foot]??"").trim(), partNumber=mpn<0?"":String(row[mpn]??"").trim(), references=refs<0?"":String(row[refs]??"").trim();
    if(!value||value.length>200||footprint.length>200||partNumber.length>120||references.length>4000)fail("Invalid or oversized BOM row.");
    if(quantity<0&&(!references||/[–-]/.test(references)))fail("Use an explicit Qty column for reference ranges.");
-   const q=quantity<0?references.split(/[,;\s]+/).filter(Boolean).length:Number(row[quantity]);
+   const raw=quantity<0?"":String(row[quantity]??"").trim();if(quantity>=0&&!/^\d+$/.test(raw))fail("Invalid BOM quantity for "+value);const q=quantity<0?references.split(/[,;\s]+/).filter(Boolean).length:Number(raw);
    if(!Number.isSafeInteger(q)||q<1||q>1000000)fail("Invalid BOM quantity for "+value);
    result.push({value,footprint,partNumber,references,qty:q});
   }
