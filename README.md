@@ -1,32 +1,39 @@
 # Parts Bench
 
-A lightweight, mobile-friendly electronics inventory and project planning PWA for makers, students and hardware developers.
+AI-integrated electronics inventory and project management for hardware developers, students and laboratories.
 
-**Live app:** https://parts-bench-app.vercel.app/
+## Application links
+
+- [Latest private testing build](https://parts-bench-private-test-optimus-6c49.vercel.app/) — v0.9.2 development preview, not a commercial release.
+- [Original production app](https://parts-bench-app.vercel.app/) — separate legacy deployment.
+
+The latest preview was built from source commit `56b517e9a505c793c6333437a809d4aebf80344b`. The main and develop branches include the updated source; documentation-only changes do not require a deployment.
 
 ## Features
-- Track components, quantities, locations and low-stock thresholds.
-- Plan builds, assign required parts and identify shortages.
-- Manage purchase lists, finished builds and stock movements.
-- Import component lists, track activity and attach build photos.
-- Supabase Auth and per-user database access policies.
 
-## Repository status
-This is a sanitized snapshot of the newer live deployment, not a database backup. The uploaded local archive is an earlier version. Original PNG icons are replaced by a repository SVG because the deployment export could not recover the full binary files through its file interface. The live Vercel site has not been changed or linked to this repository. The snapshot has not yet been tested end to end.
+- Inventory, stock verification, duplicate detection, QR labels and stock movement history.
+- Projects, BOMs, reservations, consumption and shortage detection.
+- Purchase lists, including new components with zero stock until receipt.
+- KiCad BOM import, CSV, Excel, JSON and reporting.
+- Cloud workspace with Supabase Auth, revision-checked saves and synchronization.
+- Custom remote MCP server with OAuth, scoped write grants and transactional operations.
+- Installable web application.
 
-## Run locally
-1. Create your own Supabase project and provision the database and storage policies described in [docs/database.md](docs/database.md).
-2. Copy `src/config.example.js` to `src/config.js`. Use your own Supabase URL and publishable key; never a service-role or secret key.
-3. Run `python -m http.server 8080 --directory src` from the repository root, then open http://localhost:8080.
-4. For deployment, serve `src/` over HTTPS and supply config.js separately. Do not commit production configuration.
+## Source layout
 
-## Privacy
-Supabase Auth handles password hashing. The hosted service operator can access account metadata and stored data via administrative privileges. RLS isolates ordinary users but is not end-to-end encryption. See [SECURITY.md](SECURITY.md).
+- `src/`: frontend and domain logic; `cloud.html` is the updated cloud entry point.
+- `supabase/`: database schemas and remote MCP function.
+- `mcp/`: local MCP implementation (not feature-identical to the remote server).
+- `tests/`: regression and domain tests.
+- `docs/`: architecture, development and security notes.
+- `preview/`: preview configuration.
 
-## Roadmap
-- Privacy notice, account export/deletion and two-user isolation testing.
-- Authenticated multi-user MCP integration with OAuth and scoped permissions.
-- KiCad BOM import, CSV export, QR inventory labels and stock reservation.
-- Optional local/self-hosted privacy mode.
+## Local development
 
-Feedback and contributions are welcome through GitHub issues. Please do not post private inventory, credentials or vulnerability details publicly. A software license has not yet been selected.
+Serve `src/` with `python -m http.server 8080 --directory src` and open `http://localhost:8080/lab.html` for local testing. For cloud development, use a separate Supabase project, review the schema and configuration documentation, and provide a local config.js using the cloud configuration example. Never commit service-role keys, secrets or personal workspace data.
+
+## Release status
+
+Private alpha. Phase 3 security and reliability work remains in progress. Real cross-account isolation, browser acceptance, backup/restore and independent security testing are pending. See [security audit](docs/security-audit-2026-12-13.md) and [new-component purchasing](docs/new-component-purchase.md).
+
+Supabase RLS isolates ordinary users but is not end-to-end encryption. See [SECURITY.md](SECURITY.md). No software license has been selected.
